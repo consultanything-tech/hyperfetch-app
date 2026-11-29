@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/consultanything-tech/hyperfetch-app/releases/tag/v1.4.0"><img src="https://img.shields.io/badge/Release-v1.4.0-0071E3?style=flat-square" alt="Release v1.4.0" /></a>
+  <a href="https://github.com/consultanything-tech/hyperfetch-app/releases/tag/v1.4.1"><img src="https://img.shields.io/badge/Release-v1.4.1-0071E3?style=flat-square" alt="Release v1.4.1" /></a>
   <a href="https://www.microsoft.com/windows/"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64--bit)-0078D4?style=flat-square&logo=windows" alt="Windows 10 / 11 64-bit" /></a>
   <a href="https://www.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-14%2B%20Sonoma%20%7C%20Sequoia-00D2FF?style=flat-square&logo=apple" alt="macOS 14+ Sonoma / Sequoia" /></a>
   <a href="https://rust-lang.org"><img src="https://img.shields.io/badge/Rust-Tauri%202.0-DEA584?style=flat-square&logo=rust" alt="Rust Tauri 2.0" /></a>
@@ -36,15 +36,15 @@ curl -sSL https://raw.githubusercontent.com/consultanything-tech/hyperfetch-app/
 
 ---
 
-## 📦 Direct Downloads (v1.4.0)
+## 📦 Direct Downloads (v1.4.1)
 
 | Package | Format | Compatibility | Link |
 | :--- | :--- | :--- | :--- |
-| **HyperFetch Windows Installer** | `.exe` | Windows 10/11 (64-bit) | [**Download HyperFetch-Windows-x64-Setup.exe**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.0/HyperFetch-Windows-x64-Setup.exe) |
-| **HyperFetch Windows MSI** | `.msi` | Windows 10/11 (64-bit) | [**Download HyperFetch-Windows-x64.msi**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.0/HyperFetch-Windows-x64.msi) |
-| **HyperFetch Disk Image** | `.dmg` | macOS 14.0+ (Apple Silicon & Intel) | [**Download HyperFetch.dmg**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.0/HyperFetch.dmg) |
-| **HyperFetch Portable Archive** | `.zip` | macOS 14.0+ (Apple Silicon & Intel) | [**Download HyperFetch.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.0/HyperFetch.zip) |
-| **HyperFetch Chrome Extension** | `.zip` | Chromium Browsers (Chrome, Edge, Brave, Arc) | [**Download HyperFetch_Chrome_Extension.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.0/HyperFetch_Chrome_Extension.zip) |
+| **HyperFetch Windows Installer** | `.exe` | Windows 10/11 (64-bit) | [**Download HyperFetch-Windows-x64-Setup.exe**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch-Windows-x64-Setup.exe) |
+| **HyperFetch Windows MSI** | `.msi` | Windows 10/11 (64-bit) | [**Download HyperFetch-Windows-x64.msi**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch-Windows-x64.msi) |
+| **HyperFetch Disk Image** | `.dmg` | macOS 14.0+ (Apple Silicon & Intel) | [**Download HyperFetch.dmg**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch.dmg) |
+| **HyperFetch Portable Archive** | `.zip` | macOS 14.0+ (Apple Silicon & Intel) | [**Download HyperFetch.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch.zip) |
+| **HyperFetch Chrome Extension** | `.zip` | Chromium Browsers (Chrome, Edge, Brave, Arc) | [**Download HyperFetch_Chrome_Extension.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch_Chrome_Extension.zip) |
 
 All official releases and checksums are available on the [**GitHub Releases Page**](https://github.com/consultanything-tech/hyperfetch-app/releases).
 
@@ -52,13 +52,12 @@ Older Windows builds need a one-time manual upgrade to switch to the public upda
 
 ---
 
-## What’s new in 1.4.0
+## What’s new in 1.4.1
 
-- Compact view puts icon actions on each download row. Comfortable view keeps the larger cards.
-- Rows slide in and out when you switch sidebar filters. HyperFetch follows the system’s Reduce Motion setting.
-- On Mac, click the magnifying glass beside the Details Inspector or press **⌘F** to search.
-- When adding a download, choose **Start now** or **Add paused** and review the save destination.
-- The Chromium popup shows active downloads, handoff status, and capture settings.
+- Fixed light-mode contrast on selected sidebar filters and status pills.
+- Kept readable button labels in Compact view across modals, empty states, and the Details Inspector.
+- Cleaned up inspector badges to show only verified connection details and sanitized source URLs.
+- Refined macOS row badges, unified control styling, and removed noisy promotional clutter from the sidebar.
 
 <p align="center">
   <img src="assets/app_screenshot.png" alt="HyperFetch Compact view with status filters, transfer progress, and icon actions" width="840" />
@@ -89,7 +88,7 @@ The companion extension sends eligible browser downloads to HyperFetch. If Hyper
 Works on **Google Chrome**, **Microsoft Edge**, **Brave**, **Arc**, and **Vivaldi**.
 
 ### Setup Instructions
-1. Download [**HyperFetch_Chrome_Extension.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.0/HyperFetch_Chrome_Extension.zip) (or use bundled extension in HyperFetch Settings > Browser).
+1. Download [**HyperFetch_Chrome_Extension.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch_Chrome_Extension.zip) (or use bundled extension in HyperFetch Settings > Browser).
 2. Unzip the downloaded archive.
 3. In your browser, open the Extensions page by visiting:
    ```text
