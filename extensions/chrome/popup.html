@@ -45,10 +45,10 @@
           <label for="interceptToggle" class="card-title">Capture browser downloads</label>
           <p class="card-description">Downloads stay in the browser when the app cannot accept them.</p>
         </div>
-        <label class="switch">
+        <div class="switch">
           <input type="checkbox" id="interceptToggle" checked>
           <span class="slider"></span>
-        </label>
+        </div>
       </div>
 
       <!-- Capture settings -->
@@ -57,7 +57,7 @@
           <div class="advanced-header">
             <span class="card-title">Capture settings</span>
           </div>
-          <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="chevron-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </summary>
@@ -111,16 +111,16 @@
 
       <!-- Actions -->
       <div class="actions">
-        <button id="openAppBtn" class="btn btn-primary" aria-label="Open HyperFetch desktop app">
-          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button type="button" id="openAppBtn" class="btn btn-primary" aria-label="Open HyperFetch desktop app">
+          <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"></path>
             <polyline points="15 3 21 3 21 9"></polyline>
             <line x1="10" y1="14" x2="21" y2="3"></line>
           </svg>
           Open HyperFetch
         </button>
-        <button id="retryBtn" class="btn btn-ghost" title="Check connection" aria-label="Check connection">
-          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <button type="button" id="retryBtn" class="btn btn-ghost" title="Check connection" aria-label="Check connection">
+          <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M23 4v6h-6"></path>
             <path d="M1 20v-6h6"></path>
             <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path>

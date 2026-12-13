@@ -23,6 +23,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let consecutiveErrors = 0;
   let currentBridgeToken = '';
   let connectionCheck = 0;
+  let pendingTokenWrite = Promise.resolve();
+  let flushPendingToken = () => pendingTokenWrite;
 
   // Load saved preferences
   chrome.storage.local.get([
@@ -55,9 +57,10 @@ document.addEventListener('DOMContentLoaded', () => {
         excludedDomainsInput.value = domains.join('\n');
       }
 
-      if (res.bridgeToken !== undefined && bridgeTokenInput) {
-        bridgeTokenInput.value = res.bridgeToken;
-        currentBridgeToken = res.bridgeToken || '';
+      if (res.bridgeToken && bridgeTokenInput) {
+        currentBridgeToken = res.bridgeToken;
+        bridgeTokenInput.value = '';
+        bridgeTokenInput.placeholder = 'Paired automatically (enter token to override)';
       }
     }
     checkConnection();
@@ -92,7 +95,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Handle excluded domains change
   if (excludedDomainsInput) {
-    const saveDomains = () => {
+    let domainsDebounceId = null;
+    const saveDomains = (report = false) => {
+      if (domainsDebounceId) {
+        clearTimeout(domainsDebounceId);
+        domainsDebounceId = null;
+      }
       const raw = excludedDomainsInput.value || '';
       const domains = [...new Set(raw
         .split(/[\n,]+/)
@@ -102,40 +110,102 @@ document.addEventListener('DOMContentLoaded', () => {
       const invalid = domains.some(domain => !hostname.test(domain));
       excludedDomainsInput.setCustomValidity(invalid ? 'Enter hostnames without a URL scheme, path, or wildcard.' : '');
       if (invalid) {
-        excludedDomainsInput.reportValidity();
+        if (report) excludedDomainsInput.reportValidity();
         return;
       }
       chrome.storage.local.set({ excludedDomains: domains });
     };
-    excludedDomainsInput.addEventListener('change', saveDomains);
+    excludedDomainsInput.addEventListener('input', () => {
+      if (domainsDebounceId) clearTimeout(domainsDebounceId);
+      domainsDebounceId = setTimeout(() => saveDomains(false), 300);
+    });
+    excludedDomainsInput.addEventListener('change', () => saveDomains(true));
+    window.addEventListener('pagehide', () => {
+      if (domainsDebounceId) saveDomains(false);
+    });
   }
 
   // Handle bridge token change
   if (bridgeTokenInput) {
-    const saveToken = () => {
-      const token = (bridgeTokenInput.value || '').trim();
-      currentBridgeToken = token;
-      chrome.storage.local.set({ bridgeToken: token }, () => {
-        if (chrome.runtime.lastError) {
-          if (footerStatusText) footerStatusText.textContent = 'Could not save the connection token.';
-          return;
+    let tokenDebounceId = null;
+    let tokenDirty = false;
+    let tokenPendingRecheck = false;
+    let inFlightTokenSnapshot = null;
+    const saveToken = ({ clearInput = false, recheck = false } = {}) => {
+      if (tokenDebounceId) {
+        clearTimeout(tokenDebounceId);
+        tokenDebounceId = null;
+      }
+      const tokenSnapshot = bridgeTokenInput.value || '';
+      const needsWrite = tokenDirty && tokenSnapshot !== inFlightTokenSnapshot;
+      if (!needsWrite && !tokenPendingRecheck && tokenSnapshot !== inFlightTokenSnapshot) {
+        return pendingTokenWrite;
+      }
+
+      const token = tokenSnapshot.trim();
+      const finalize = () => {
+        if (clearInput && document.activeElement !== bridgeTokenInput && bridgeTokenInput.value === tokenSnapshot) {
+          bridgeTokenInput.value = '';
+          bridgeTokenInput.placeholder = token ? 'Token saved (enter token to override)' : 'Only if required by the app';
         }
-        checkConnection();
-      });
+        if (recheck) {
+          tokenPendingRecheck = false;
+          checkConnection();
+        }
+      };
+
+      if (!needsWrite) {
+        if (recheck) tokenPendingRecheck = true;
+        return pendingTokenWrite.then(finalize);
+      }
+
+      tokenPendingRecheck = !recheck;
+      inFlightTokenSnapshot = tokenSnapshot;
+      currentBridgeToken = token;
+      pendingTokenWrite = pendingTokenWrite.then(() => new Promise((resolve) => {
+        chrome.storage.local.set({ bridgeToken: token }, () => {
+          inFlightTokenSnapshot = null;
+          if (chrome.runtime.lastError) {
+            tokenDirty = true;
+            tokenPendingRecheck = false;
+            if (footerStatusText) footerStatusText.textContent = 'Could not save the connection token.';
+            resolve();
+            return;
+          }
+          if ((bridgeTokenInput.value || '') === tokenSnapshot) {
+            tokenDirty = false;
+          }
+          finalize();
+          resolve();
+        });
+      }));
+      return pendingTokenWrite;
     };
-    bridgeTokenInput.addEventListener('change', saveToken);
+    flushPendingToken = () => {
+      if (tokenDebounceId || tokenDirty) {
+        return saveToken({ clearInput: false, recheck: false });
+      }
+      return pendingTokenWrite;
+    };
+    bridgeTokenInput.addEventListener('input', () => {
+      tokenDirty = true;
+      if (tokenDebounceId) clearTimeout(tokenDebounceId);
+      tokenDebounceId = setTimeout(() => saveToken({ clearInput: false, recheck: false }), 300);
+    });
+    bridgeTokenInput.addEventListener('change', () => {
+      saveToken({ clearInput: true, recheck: true });
+    });
+    window.addEventListener('pagehide', () => {
+      if (tokenDebounceId || tokenDirty) saveToken({ clearInput: false, recheck: false });
+    });
   }
 
   // Open App Button
   openAppBtn?.addEventListener('click', async () => {
     if (connectedPort) {
       try {
-        const response = await fetch(`http://127.0.0.1:${connectedPort}/show`, {
+        const response = await fetchPopupBridge(connectedPort, '/show', {
           method: 'POST',
-          headers: {
-            'X-HyperFetch-Client': 'extension',
-            'X-HyperFetch-Token': currentBridgeToken || ''
-          },
           signal: AbortSignal.timeout(1200)
         });
         if (response.ok) return;
@@ -175,16 +245,68 @@ document.addEventListener('DOMContentLoaded', () => {
   chrome.storage.session?.get('lastHandoff').then(({ lastHandoff }) => showHandoff(lastHandoff)).catch(() => {});
   function handleStorageChange(changes, area) {
     if (area === 'session' && changes.lastHandoff) showHandoff(changes.lastHandoff.newValue);
+    if (area === 'local' && changes.bridgeToken) {
+      const nextToken = changes.bridgeToken.newValue || '';
+      currentBridgeToken = nextToken;
+      if (bridgeTokenInput && document.activeElement !== bridgeTokenInput) {
+        bridgeTokenInput.value = '';
+        bridgeTokenInput.placeholder = nextToken
+          ? 'Paired automatically (enter token to override)'
+          : 'Only if required by the app';
+      }
+    }
   }
   chrome.storage.onChanged.addListener(handleStorageChange);
 
-  function checkConnection() {
+  function requestNativePairToken() {
+    const initialValue = bridgeTokenInput ? bridgeTokenInput.value : '';
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage({ action: 'pairToken' }, (response) => {
+        if (chrome.runtime.lastError || !response || !response.token) {
+          resolve('');
+          return;
+        }
+        currentBridgeToken = response.token;
+        if (bridgeTokenInput && document.activeElement !== bridgeTokenInput && bridgeTokenInput.value === initialValue) {
+          bridgeTokenInput.value = '';
+          bridgeTokenInput.placeholder = 'Paired automatically (enter token to override)';
+        }
+        resolve(response.token);
+      });
+    });
+  }
+
+  async function fetchPopupBridge(port, path, init = {}) {
+    if (!currentBridgeToken) {
+      await requestNativePairToken();
+    }
+    const sendOnce = () => fetch(`http://127.0.0.1:${port}${path}`, Object.assign({}, init, {
+      headers: Object.assign({}, init.headers || {}, {
+        'X-HyperFetch-Client': 'extension',
+        'X-HyperFetch-Token': currentBridgeToken || ''
+      })
+    }));
+    let resp = await sendOnce();
+    if (resp.status === 401 || resp.status === 403) {
+      const prev = currentBridgeToken;
+      const paired = await requestNativePairToken();
+      if (paired && (paired !== prev || !prev)) {
+        resp = await sendOnce();
+      }
+    }
+    return resp;
+  }
+
+  async function checkConnection() {
     const check = ++connectionCheck;
     connectedPort = null;
     stopTransfersPolling();
     if (statusBadge) statusBadge.className = 'status-badge';
     if (statusText) statusText.textContent = 'Connecting...';
     renderTransfers([], 'Checking the desktop connection…');
+
+    await flushPendingToken();
+    if (check !== connectionCheck) return;
 
     chrome.runtime.sendMessage({ action: 'checkStatus' }, (response) => {
       if (check !== connectionCheck) return;
@@ -212,7 +334,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (statusBadge) statusBadge.className = 'status-badge status-offline';
     if (statusText) statusText.textContent = rejected ? 'Connection rejected' : 'App unreachable';
     if (footerStatusText) footerStatusText.textContent = rejected
-      ? 'Check the connection token in Advanced settings.'
+      ? 'Check the connection token in Capture settings.'
       : 'Open HyperFetch, then recheck the connection.';
     stopTransfersPolling();
     renderTransfers([], 'Downloads unavailable');
@@ -242,26 +364,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const check = connectionCheck;
     const port = connectedPort;
     try {
-      const headers = {
-        'X-HyperFetch-Client': 'extension',
-        'X-HyperFetch-Token': currentBridgeToken || ''
-      };
       let transfers = null;
-      const resp = await fetch(`http://127.0.0.1:${port}/transfers`, {
+      const resp = await fetchPopupBridge(port, '/transfers', {
         method: 'GET',
         cache: 'no-store',
-        headers: headers,
         signal: AbortSignal.timeout(2500)
       });
       if (resp.ok) {
         const data = await resp.json();
         transfers = data.transfers || [];
-      } else if (resp.status === 403 || resp.status === 404) {
+      } else if (resp.status === 404) {
         // Fallback to /queue if /transfers failed
-        const qResp = await fetch(`http://127.0.0.1:${port}/queue`, {
+        const qResp = await fetchPopupBridge(port, '/queue', {
           method: 'GET',
           cache: 'no-store',
-          headers: headers,
           signal: AbortSignal.timeout(2500)
         });
         if (qResp.ok) {
@@ -332,7 +448,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const statusLabel = rawStatus === 'queued' || rawStatus === 'pending'
         ? 'Waiting for a slot'
         : rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
-      const progressPercent = Math.min(100, Math.max(0, Math.round((t.progress || 0) * 100)));
+      const ratio = (typeof t.progress === 'number' && Number.isFinite(t.progress))
+        ? t.progress
+        : (t.total_bytes > 0 ? (t.downloaded_bytes || 0) / t.total_bytes : 0);
+      const progressPercent = Math.min(100, Math.max(0, Math.round(ratio * 100)));
       const speed = formatSpeed(t.speed);
       const eta = formatEta(t.eta);
       let metaText = statusLabel;

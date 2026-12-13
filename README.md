@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/consultanything-tech/hyperfetch-app/releases/tag/v1.4.1"><img src="https://img.shields.io/badge/Release-v1.4.1-0071E3?style=flat-square" alt="Release v1.4.1" /></a>
+  <a href="https://github.com/consultanything-tech/hyperfetch-app/releases/tag/v1.4.2"><img src="https://img.shields.io/badge/Release-v1.4.2-0071E3?style=flat-square" alt="Release v1.4.2" /></a>
   <a href="https://www.microsoft.com/windows/"><img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20(64--bit)-0078D4?style=flat-square&logo=windows" alt="Windows 10 / 11 64-bit" /></a>
   <a href="https://www.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-14%2B%20Sonoma%20%7C%20Sequoia-00D2FF?style=flat-square&logo=apple" alt="macOS 14+ Sonoma / Sequoia" /></a>
   <a href="https://rust-lang.org"><img src="https://img.shields.io/badge/Rust-Tauri%202.0-DEA584?style=flat-square&logo=rust" alt="Rust Tauri 2.0" /></a>
@@ -36,15 +36,15 @@ curl -sSL https://raw.githubusercontent.com/consultanything-tech/hyperfetch-app/
 
 ---
 
-## 📦 Direct Downloads (v1.4.1)
+## 📦 Direct Downloads (v1.4.2)
 
 | Package | Format | Compatibility | Link |
 | :--- | :--- | :--- | :--- |
-| **HyperFetch Windows Installer** | `.exe` | Windows 10/11 (64-bit) | [**Download HyperFetch-Windows-x64-Setup.exe**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch-Windows-x64-Setup.exe) |
-| **HyperFetch Windows MSI** | `.msi` | Windows 10/11 (64-bit) | [**Download HyperFetch-Windows-x64.msi**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch-Windows-x64.msi) |
-| **HyperFetch Disk Image** | `.dmg` | macOS 14.0+ (Apple Silicon & Intel) | [**Download HyperFetch.dmg**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch.dmg) |
-| **HyperFetch Portable Archive** | `.zip` | macOS 14.0+ (Apple Silicon & Intel) | [**Download HyperFetch.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch.zip) |
-| **HyperFetch Chrome Extension** | `.zip` | Chromium Browsers (Chrome, Edge, Brave, Arc) | [**Download HyperFetch_Chrome_Extension.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch_Chrome_Extension.zip) |
+| **HyperFetch Windows Installer** | `.exe` | Windows 10/11 (64-bit) | [**Download HyperFetch-Windows-x64-Setup.exe**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.2/HyperFetch-Windows-x64-Setup.exe) |
+| **HyperFetch Windows MSI** | `.msi` | Windows 10/11 (64-bit) | [**Download HyperFetch-Windows-x64.msi**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.2/HyperFetch-Windows-x64.msi) |
+| **HyperFetch Disk Image** | `.dmg` | macOS 14.0+ (Apple Silicon & Intel) | [**Download HyperFetch.dmg**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.2/HyperFetch.dmg) |
+| **HyperFetch Portable Archive** | `.zip` | macOS 14.0+ (Apple Silicon & Intel) | [**Download HyperFetch.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.2/HyperFetch.zip) |
+| **HyperFetch Chrome Extension** | `.zip` | Chromium Browsers (Chrome, Edge, Brave, Arc) | [**Download HyperFetch_Chrome_Extension.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.2/HyperFetch_Chrome_Extension.zip) |
 
 All official releases and checksums are available on the [**GitHub Releases Page**](https://github.com/consultanything-tech/hyperfetch-app/releases).
 
@@ -52,12 +52,12 @@ Older Windows builds need a one-time manual upgrade to switch to the public upda
 
 ---
 
-## What’s new in 1.4.1
+## What’s new in 1.4.2
 
-- Fixed light-mode contrast on selected sidebar filters and status pills.
-- Kept readable button labels in Compact view across modals, empty states, and the Details Inspector.
-- Cleaned up inspector badges to show only verified connection details and sanitized source URLs.
-- Refined macOS row badges, unified control styling, and removed noisy promotional clutter from the sidebar.
+- Per-install CSPRNG browser-bridge pairing tokens and Native Messaging auto-pairing with strict origin, path, and symlink hardening.
+- Reliable unknown-size, 0-byte, and ETag/validator resume alongside idle read timeouts on both macOS and Windows.
+- Stream backpressure and asynchronous disk and SHA-256 I/O for smoother downloads.
+- Keyboard navigation, in-app confirmations, light-mode contrast, Reduce Motion support, and narrow-window layout fixes.
 
 <p align="center">
   <img src="assets/app_screenshot.png" alt="HyperFetch Compact view with status filters, transfer progress, and icon actions" width="840" />
@@ -68,15 +68,15 @@ Older Windows builds need a one-time manual upgrade to switch to the public upda
 
 ## ✨ Key Features
 
-- **🚀 Accelerated Multi-Chunk Range Streaming**: Splits files into 1 to 16 concurrent HTTP range streams, bypassing ISP/server per-connection bandwidth throttling.
-- **⚡ Direct Sparse Zero-Copy I/O**: Pre-allocates disk files atomically and streams incoming segments directly to disk via positional offset streaming. Zero disk fragmentation, zero reassembly lag across Windows and macOS.
-- **🎨 Real-Time Chunk Visualizer**: Watch chunks download in parallel through animated, color-coded segmented progress strips inspired by retro download managers and modernized for desktop perfection.
+- **🚀 Multi-Chunk HTTP Range Streaming**: Splits range-capable files into 1 to 16 concurrent HTTP byte-range chunks with automatic single-stream fallback; the macOS engine also enforces an 8-connection-per-host cap (`httpMaximumConnectionsPerHost = 8`).
+- **⚡ Direct Positional Disk I/O**: Pre-allocates target files (`ftruncate` on macOS, `SetEndOfFile` on Windows) and writes incoming chunks at exact offsets (`pwrite` / `seek_write`) with no temporary part-file merge step.
+- **🎨 Real-Time Chunk Visualizer**: Watch chunks download in parallel through segmented progress strips in the Details Inspector.
 - **🛡️ Bulletproof Browser Interception**: Local DNS-rebinding-protected HTTP bridge (`http://127.0.0.1:31415`) validates Origin, Host, and `Sec-Fetch-Site` to guard against web-based exploit attempts.
 - **🚀 Native Desktop Experience**: Windows taskbar progress & system tray; macOS menu bar and background launch management on boot.
-- **🎛️ Dual Token-Bucket Rate Limiter**: Effortlessly set custom speed limits (or toggle Unlimited mode) with sub-millisecond precision.
-- **📁 Smart Category Routing**: Automatically files completed downloads into `Applications`, `Archives`, `Documents`, `Video`, or `Music` based on MIME type and file extension.
-- **🔄 In-App Auto-Updates**: Seamless version checks against GitHub Releases with background downloading and instant in-place self-update.
-- **🪶 Featherweight Native Footprint**: ~6 MB binary, idles under 40 MB RAM. Zero Electron, zero Qt, zero trackers, zero promotional ads.
+- **🎛️ Bandwidth Scheduling**: Configure quiet hours speed caps with local-time scheduling (plus preset global speed limits on macOS).
+- **📁 Smart Category Routing**: Automatically files completed downloads into `Applications` / `Programs`, `Archives`, `Documents`, `Video` / `Videos`, or `Music` based on file extension.
+- **🔄 In-App Updates**: Checks GitHub Releases directly from Settings. macOS supports background download and in-place self-update; Windows provides `In-App Check + Installer Handoff` via your browser.
+- **🪶 Featherweight Native Footprint**: ~16 MB universal macOS binary (~5 MB ZIP) and lightweight native Windows build, idling under 40 MB RAM. Zero Electron, zero Qt, zero trackers, zero promotional ads.
 
 ---
 
@@ -88,7 +88,7 @@ The companion extension sends eligible browser downloads to HyperFetch. If Hyper
 Works on **Google Chrome**, **Microsoft Edge**, **Brave**, **Arc**, and **Vivaldi**.
 
 ### Setup Instructions
-1. Download [**HyperFetch_Chrome_Extension.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.1/HyperFetch_Chrome_Extension.zip) (or use bundled extension in HyperFetch Settings > Browser).
+1. Download [**HyperFetch_Chrome_Extension.zip**](https://github.com/consultanything-tech/hyperfetch-app/releases/download/v1.4.2/HyperFetch_Chrome_Extension.zip) (on macOS, you can also locate the bundled extension folder from **HyperFetch Settings > Browser Capture**; on Windows, extract the ZIP or use the repo's `extensions/chrome` directory).
 2. Unzip the downloaded archive.
 3. In your browser, open the Extensions page by visiting:
    ```text
@@ -114,13 +114,13 @@ Works on **Google Chrome**, **Microsoft Edge**, **Brave**, **Arc**, and **Vivald
 | Feature / Metric | HyperFetch | Free Download Manager | Folx | Browser Default |
 | :--- | :--- | :--- | :--- | :--- |
 | **Supported Platforms** | **macOS & Windows** | Windows, macOS, Linux | macOS only | All |
-| **Binary Size** | **~6 MB** | ~120 MB | ~45 MB | Built-in |
+| **Binary Size** | **~16 MB universal / ~5 MB ZIP (macOS)** | ~120 MB | ~45 MB | Built-in |
 | **Tech Stack** | **Pure Swift 6 & Rust (Tauri 2)** | Qt / C++ Cross-platform | Obj-C / Swift | C++ Chromium/WebKit |
 | **Idle Memory** | **< 40 MB** | ~250 MB | ~150 MB | Shared process |
-| **Sparse Pre-allocation** | **Yes (Direct offset streaming)** | Temp part files | File merge | Sequential append |
+| **Direct Offset I/O** | **Yes (`ftruncate`/`pwrite` macOS; `SetEndOfFile`/`seek_write` Windows)** | Temp part files | File merge | Sequential append |
 | **Range Visualizer** | **Real-Time (1–16 Chunks)** | Basic progress | Pro only | Single stream |
 | **Telemetry / Ads** | **Zero / 100% Clean** | Banner ads / tracking | Pro upsell popups | Telemetry |
-| **In-App Auto-Update**| **Instant In-Place** | Yes | Paid upgrade | Browser updates |
+| **In-App Updates** | **In-Place (macOS) / In-App Check + Installer Handoff (Windows)** | Yes | Paid upgrade | Browser updates |
 
 ---
 

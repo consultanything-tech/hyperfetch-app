@@ -204,7 +204,7 @@ function handleDownload(downloadItem, rawUrl, targetUrl, suggest) {
 
   const filename = downloadItem.filename || '';
   const fallbackName = getFilenameFromUrl(targetUrl) || getFilenameFromUrl(rawUrl) || 'download';
-  const ext = getFileExtension(filename || targetUrl || rawUrl);
+  const ext = getFileExtension(filename || getFilenameFromUrl(targetUrl) || getFilenameFromUrl(rawUrl));
 
   // Chrome web store and Firefox extension packages should never be intercepted
   if (ext === 'crx' || ext === 'xpi') {
@@ -249,12 +249,14 @@ function handleDownload(downloadItem, rawUrl, targetUrl, suggest) {
       const cookieString = await getMergedCookies(targetUrl);
       const headers = {
         'User-Agent': navigator.userAgent,
-        'Referer': downloadItem.referrer || '',
         'Accept': '*/*',
         'Sec-Fetch-Dest': 'document',
         'Sec-Fetch-Mode': 'navigate',
         'Sec-Fetch-Site': 'cross-site'
       };
+      if (downloadItem.referrer) {
+        headers['Referer'] = downloadItem.referrer;
+      }
       if (cookieString) {
         headers['Cookie'] = cookieString;
       }
@@ -276,11 +278,11 @@ function handleDownload(downloadItem, rawUrl, targetUrl, suggest) {
         recordHandoff('browser');
         showErrorBadge();
         // Resolve filename so the browser's original in-flight download continues cleanly
-        safeSuggest({ filename: filename || fallbackName });
+        safeSuggest(filename ? { filename } : undefined);
       }
     } catch (err) {
       recordHandoff('browser');
-      safeSuggest({ filename: filename || fallbackName });
+      safeSuggest(filename ? { filename } : undefined);
     }
   })();
 
@@ -313,15 +315,6 @@ async function getCookiesForUrl(url) {
     if (cookies && cookies.length > 0) {
       return cookies.map(c => `${c.name}=${c.value}`).join('; ');
     }
-
-    // Fallback to domain
-    const parsed = new URL(url);
-    if (parsed.hostname) {
-      const domainCookies = await getCookies({ domain: parsed.hostname });
-      if (domainCookies && domainCookies.length > 0) {
-        return domainCookies.map(c => `${c.name}=${c.value}`).join('; ');
-      }
-    }
   } catch (e) {
     console.warn('[HyperFetch] Could not get cookies:', e);
   }
@@ -330,25 +323,92 @@ async function getCookiesForUrl(url) {
 
 function getFileExtension(urlOrFilename) {
   try {
-    const clean = urlOrFilename.split('?')[0].split('#')[0];
-    const parts = clean.split('.');
-    if (parts.length > 1) {
-      return parts.pop().toLowerCase();
+    if (!urlOrFilename || typeof urlOrFilename !== 'string') return '';
+    const trimmed = urlOrFilename.trim();
+    const pathPart = /^https?:\/\//i.test(trimmed) ? new URL(trimmed).pathname : trimmed;
+    const basename = pathPart.substring(Math.max(pathPart.lastIndexOf('/'), pathPart.lastIndexOf('\\')) + 1);
+    const dotIdx = basename.lastIndexOf('.');
+    if (dotIdx > 0 && dotIdx < basename.length - 1) {
+      return basename.slice(dotIdx + 1).toLowerCase();
     }
   } catch (e) {}
   return '';
 }
 
-async function tryPostDownload(port, payload) {
-  try {
-    const headers = {
-      'Content-Type': 'application/json',
+let activePairPromise = null;
+
+function pairWithNativeHost() {
+  if (activePairPromise) return activePairPromise;
+  activePairPromise = new Promise((resolve) => {
+    if (!chrome.runtime || !chrome.runtime.sendNativeMessage) {
+      resolve('');
+      return;
+    }
+    try {
+      chrome.runtime.sendNativeMessage('com.hyperfetch.native', { action: 'pair' }, (response) => {
+        const err = chrome.runtime.lastError;
+        if (err || !response || response.status !== 'ok' || typeof response.token !== 'string') {
+          resolve('');
+          return;
+        }
+        const token = response.token.trim();
+        if (!token) {
+          resolve('');
+          return;
+        }
+        settings.bridgeToken = token;
+        try {
+          chrome.storage?.local?.set?.({ bridgeToken: token }, () => {
+            const _ = chrome.runtime.lastError;
+          });
+        } catch (e) {
+          // Ignore storage write errors in non-extension harnesses
+        }
+        resolve(token);
+      });
+    } catch (err) {
+      resolve('');
+    }
+  }).finally(() => {
+    activePairPromise = null;
+  });
+  return activePairPromise;
+}
+
+async function sendWithPairRetry(sendRequest) {
+  let resp = await sendRequest();
+  if (resp.status === 401 || resp.status === 403) {
+    const previousToken = settings.bridgeToken;
+    const newToken = await pairWithNativeHost();
+    if (newToken && (newToken !== previousToken || !previousToken)) {
+      resp = await sendRequest();
+    }
+  }
+  return resp;
+}
+
+async function fetchBridge(port, path, init = {}) {
+  await settingsReady;
+  if (!settings.bridgeToken) {
+    await pairWithNativeHost();
+  }
+
+  return sendWithPairRetry(() => {
+    const headers = Object.assign({}, init.headers || {}, {
       'X-HyperFetch-Client': 'extension',
       'X-HyperFetch-Token': settings.bridgeToken || ''
-    };
-    const response = await fetch(`http://127.0.0.1:${port}/add`, {
+    });
+    return fetch(`http://127.0.0.1:${port}${path}`, Object.assign({}, init, { headers }));
+  });
+}
+
+async function tryPostDownload(port, payload) {
+  try {
+    const response = await fetchBridge(port, '/add', {
       method: 'POST',
-      headers: headers,
+      headers: {
+        'Content-Type': 'application/json'
+      },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(1200)
     });
@@ -370,16 +430,16 @@ async function tryPostDownload(port, payload) {
 
 async function checkPortStatus(port) {
   try {
-    const headers = {
-      'X-HyperFetch-Client': 'extension',
-      'X-HyperFetch-Token': settings.bridgeToken || ''
-    };
-    const resp = await fetch(`http://127.0.0.1:${port}/status`, {
+    await settingsReady;
+    const resp = await sendWithPairRetry(() => fetch(`http://127.0.0.1:${port}/status`, {
       method: 'GET',
-      headers: headers,
+      headers: {
+        'X-HyperFetch-Client': 'extension',
+        'X-HyperFetch-Token': settings.bridgeToken || ''
+      },
       cache: 'no-store',
       signal: AbortSignal.timeout(600)
-    });
+    }));
     if (resp.status === 401 || resp.status === 403) return { rejected: true };
     if (resp.ok) {
       const data = await resp.json();
@@ -432,7 +492,7 @@ function tryLaunchViaProtocol() {
               const _ = chrome.runtime.lastError;
             });
           }
-        }, 1500);
+        }, 5000);
         resolve(true);
       });
     } catch (err) {
@@ -503,10 +563,25 @@ function showSuccessNotification() {
 // Handle runtime messages from popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'checkStatus') {
-    settingsReady.then(checkHyperFetchStatus).then(sendResponse).catch(() => {
-      sendResponse({ connected: false });
-    });
+    settingsReady
+      .then(async () => {
+        if (!settings.bridgeToken) {
+          await pairWithNativeHost();
+        }
+        return checkHyperFetchStatus();
+      })
+      .then(sendResponse)
+      .catch(() => {
+        sendResponse({ connected: false });
+      });
     return true; // async
+  }
+  if (request.action === 'pairToken') {
+    settingsReady
+      .then(() => pairWithNativeHost())
+      .then((token) => sendResponse({ token }))
+      .catch(() => sendResponse({ token: '' }));
+    return true;
   }
   if (request.action === 'launchApp') {
     tryLaunchViaNativeMessaging('open').then(sendResponse);
@@ -538,7 +613,11 @@ function getFilenameFromUrl(url) {
   try {
     const pathname = new URL(url).pathname;
     const lastSegment = pathname.substring(pathname.lastIndexOf('/') + 1);
-    return decodeURIComponent(lastSegment.split('?')[0]);
+    try {
+      return decodeURIComponent(lastSegment);
+    } catch (e) {
+      return lastSegment;
+    }
   } catch (e) {
     return '';
   }
